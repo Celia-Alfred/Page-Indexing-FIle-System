@@ -18,9 +18,14 @@ client = MongoClient(
 db = client["page_indexing_db"]
 
 documents_collection = db["documents"]
+
 pages_collection = db["pages"]
+
 page_index_trees_collection = db["page_index_trees"]
+
+visual_extractions_collection = db["visual_extractions"]
+
 
 def test_connection():
     client.admin.command("ping")
-    print("MongoDB Atlas connected successfully!") 
+    print("MongoDB Atlas connected successfully!")
