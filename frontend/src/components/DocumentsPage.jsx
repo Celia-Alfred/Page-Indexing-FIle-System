@@ -1,5 +1,6 @@
 
 import { useMemo, useRef, useState } from "react";
+
 import {
   Upload,
   LoaderCircle,
@@ -7,6 +8,9 @@ import {
   Search,
   X,
   ArrowUpDown,
+  Eye,
+  CheckCircle2,
+  BookOpen,
 } from "lucide-react";
 
 import { uploadDocument } from "../services/api";
@@ -18,6 +22,8 @@ function DocumentsPage({
   setDocuments = () => {},
   setActivePage = () => {},
   setSelectedDocument = () => {},
+  setPreviewDocument = () => {},
+  onViewContent = () => {},
 }) {
   const fileInputRef = useRef(null);
 
@@ -33,33 +39,106 @@ function DocumentsPage({
     ? documents
     : [];
 
+ 
+
+  const getDocumentId = (document) => {
+    const id =
+      document?.document_id ||
+      document?.id ||
+      document?._id;
+
+    if (typeof id === "string") return id;
+
+    return id?.$oid || null;
+  };
+
+  const getDocumentName = (document) =>
+    document?.filename ||
+    document?.file_name ||
+    document?.name ||
+    "Untitled document";
+
+
+  const getFileSize = (document) => {
+    const size = document?.size;
+
+    if (typeof size === "number" && size > 0) {
+      if (size < 1024 * 1024) {
+        return `${(size / 1024).toFixed(1)} KB`;
+      }
+
+      return `${(size / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    return document?.total_pages
+      ? `${document.total_pages} pages`
+      : "PDF document";
+  };
+
+
+
+  const getFormattingStatus = (document) => {
+    const status = document?.formatting_status;
+
+    switch (status) {
+      case "completed":
+        return {
+          label: "Formatted",
+          className: "status-completed",
+          icon: true,
+        };
+
+      case "partially_completed":
+        return {
+          label: "Partially formatted",
+          className: "status-partial",
+          icon: false,
+        };
+
+      case "fallback":
+        return {
+          label: "Basic formatting",
+          className: "status-fallback",
+          icon: false,
+        };
+
+      case "failed":
+        return {
+          label: "Formatting unavailable",
+          className: "status-failed",
+          icon: false,
+        };
+
+      case "empty":
+        return {
+          label: "No readable content",
+          className: "status-failed",
+          icon: false,
+        };
+
+      default:
+        return {
+          label: "Status unavailable",
+          className: "status-unknown",
+          icon: false,
+        };
+    }
+  };
+
+  
+
   const filteredDocuments = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    const filtered = safeDocuments.filter((document) => {
-      const name =
-        document.filename ||
-        document.file_name ||
-        document.name ||
-        "Untitled document";
-
-      return name.toLowerCase().includes(query);
-    });
+    const filtered = safeDocuments.filter((document) =>
+      getDocumentName(document)
+        .toLowerCase()
+        .includes(query)
+    );
 
     return [...filtered].sort((a, b) => {
-      const nameA = (
-        a.filename ||
-        a.file_name ||
-        a.name ||
-        ""
-      ).toLowerCase();
-
-      const nameB = (
-        b.filename ||
-        b.file_name ||
-        b.name ||
-        ""
-      ).toLowerCase();
+      const nameA = getDocumentName(a).toLowerCase();
+      const nameB = getDocumentName(b).toLowerCase();
 
       if (sortBy === "name-asc") {
         return nameA.localeCompare(nameB);
@@ -88,6 +167,8 @@ function DocumentsPage({
         : dateB - dateA;
     });
   }, [safeDocuments, searchQuery, sortBy]);
+
+
 
   const uploadPdf = async (file) => {
     if (!file) return;
@@ -143,11 +224,8 @@ function DocumentsPage({
           uploadedDocument,
           ...existingDocuments.filter(
             (document) =>
-              String(
-                document.document_id ||
-                  document.id ||
-                  document._id
-              ) !== String(uploadedDocument.document_id)
+              getDocumentId(document) !==
+              uploadedDocument.document_id
           ),
         ];
       });
@@ -180,6 +258,7 @@ function DocumentsPage({
     uploadPdf(file);
   };
 
+
   const handleDrop = (event) => {
     event.preventDefault();
     setDragging(false);
@@ -203,11 +282,9 @@ function DocumentsPage({
     handleSelectedFile(files[0]);
   };
 
+
   const openDocument = (document) => {
-    const documentId =
-      document.document_id ||
-      document.id ||
-      document._id;
+    const documentId = getDocumentId(document);
 
     if (!documentId) {
       setUploadError(
@@ -216,12 +293,60 @@ function DocumentsPage({
       return;
     }
 
-    setSelectedDocument(String(documentId));
+    setUploadError("");
+    setSelectedDocument(documentId);
     setActivePage("chat");
   };
 
+
+
+  const previewDocument = (document) => {
+    const documentId = getDocumentId(document);
+
+    if (!documentId) {
+      setUploadError(
+        "Could not identify this document."
+      );
+      return;
+    }
+
+    setUploadError("");
+    setUploadMessage("");
+
+    const originalPdfUrl =
+      `/documents/${encodeURIComponent(documentId)}/pdf`;
+
+    setPreviewDocument({
+      document_id: documentId,
+      filename: getDocumentName(document),
+      preview_type: "original_pdf",
+      pdf_url: originalPdfUrl,
+    });
+  };
+
+
+  const viewDocumentContent = (document) => {
+    const documentId = getDocumentId(document);
+
+    if (!documentId) {
+      setUploadError(
+        "Could not identify this document."
+      );
+      return;
+    }
+
+    setUploadError("");
+    setUploadMessage("");
+
+    onViewContent(document);
+  };
+
+  
+
   return (
     <section className="documents-page">
+      {/* PAGE HEADING */}
+
       <div className="page-heading">
         <div>
           <h2>Your Documents</h2>
@@ -238,10 +363,12 @@ function DocumentsPage({
         </span>
       </div>
 
+      {/* UPLOAD AREA */}
+
       <div
-        className={`dropzone ${dragging ? "dragging" : ""} ${
-          uploading ? "uploading" : ""
-        }`}
+        className={`dropzone ${
+          dragging ? "dragging" : ""
+        } ${uploading ? "uploading" : ""}`}
         onDragEnter={(event) => {
           event.preventDefault();
           if (!uploading) setDragging(true);
@@ -320,6 +447,8 @@ function DocumentsPage({
         </span>
       </div>
 
+      {/* UPLOAD STATUS */}
+
       {uploading && (
         <div className="upload-status" role="status">
           <LoaderCircle
@@ -342,6 +471,8 @@ function DocumentsPage({
         </div>
       )}
 
+      {/* DOCUMENT LIST */}
+
       <div className="documents-list">
         <div className="section-heading documents-toolbar-heading">
           <div>
@@ -356,6 +487,8 @@ function DocumentsPage({
             </p>
           </div>
         </div>
+
+        {/* SEARCH AND SORT */}
 
         <div className="document-filters">
           <div className="document-search">
@@ -394,21 +527,15 @@ function DocumentsPage({
               }
               aria-label="Sort documents"
             >
-              <option value="newest">
-                Newest first
-              </option>
-              <option value="oldest">
-                Oldest first
-              </option>
-              <option value="name-asc">
-                Name: A to Z
-              </option>
-              <option value="name-desc">
-                Name: Z to A
-              </option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name-asc">Name: A to Z</option>
+              <option value="name-desc">Name: Z to A</option>
             </select>
           </label>
         </div>
+
+        {/* EMPTY STATES */}
 
         {safeDocuments.length === 0 ? (
           <div className="empty-state">
@@ -441,51 +568,83 @@ function DocumentsPage({
             {filteredDocuments.map(
               (document, index) => {
                 const documentName =
-                  document.filename ||
-                  document.file_name ||
-                  document.name ||
-                  "Untitled document";
+                  getDocumentName(document);
 
                 const documentKey =
-                  document.document_id ||
-                  document.id ||
-                  document._id ||
+                  getDocumentId(document) ||
                   `${documentName}-${index}`;
+
+                const status =
+                  getFormattingStatus(document);
 
                 return (
                   <article
                     className="document-card"
                     key={documentKey}
                   >
-                    <div className="document-icon">
-                      <FileText size={24} />
+                    {/* CARD TOP: ICON AND DETAILS */}
+
+                    <div className="document-card-top">
+                      <div className="document-icon">
+                        <FileText size={25} />
+                      </div>
+
+                      <div className="document-details">
+                        <h4 title={documentName}>
+                          {documentName}
+                        </h4>
+
+                        <p className="document-size">
+                          {getFileSize(document)}
+                        </p>
+
+                        <div
+                          className={`formatting-status ${status.className}`}
+                        >
+                          {status.icon && (
+                            <CheckCircle2 size={14} />
+                          )}
+
+                          <span>{status.label}</span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="document-details">
-                      <h4 title={documentName}>
-                        {documentName}
-                      </h4>
+                    {/* CARD BOTTOM: ACTIONS */}
 
-                      <p>
-                        {typeof document.size ===
-                        "number"
-                          ? `${(
-                              document.size /
-                              (1024 * 1024)
-                            ).toFixed(2)} MB`
-                          : `${document.total_pages || 0} pages`}
-                      </p>
+                    <div className="document-card-actions">
+                      <button
+                        className="secondary-button preview-button"
+                        type="button"
+                        onClick={() =>
+                          previewDocument(document)
+                        }
+                      >
+                        <Eye size={15} />
+                        Preview
+                      </button>
+
+                      <button
+                        className="secondary-button"
+                        type="button"
+                        onClick={() =>
+                          viewDocumentContent(document)
+                        }
+                      >
+                        <BookOpen size={15} />
+                        View Content
+                      </button>
+
+                      <button
+                        className="secondary-button ask-ai-button"
+                        type="button"
+                        onClick={() =>
+                          openDocument(document)
+                        }
+                      >
+                        Ask AI
+                      </button>
                     </div>
-
-                    <button
-                      className="secondary-button"
-                      type="button"
-                      onClick={() =>
-                        openDocument(document)
-                      }
-                    >
-                      Ask AI
-                    </button>
                   </article>
                 );
               }

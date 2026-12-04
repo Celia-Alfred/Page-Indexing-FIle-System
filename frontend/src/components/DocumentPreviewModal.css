@@ -1,0 +1,262 @@
+
+
+.document-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.document-preview-modal {
+  width: min(1500px, 100%);
+  height: min(950px, 96vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+}
+
+
+.preview-header {
+  min-height: 66px;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+
+.preview-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.preview-file-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #4f46e5;
+  background: #eef2ff;
+  border-radius: 9px;
+}
+
+.preview-title-container {
+  min-width: 0;
+}
+
+.preview-header h2 {
+  margin: 0;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-header p {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+
+.preview-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.preview-open-button {
+  min-height: 36px;
+  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #dedcfb;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #6254f5;
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.preview-open-button:hover {
+  background: #f4f2ff;
+}
+
+.preview-close-button {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.preview-close-button:hover {
+  color: #111827;
+  background: #f3f4f6;
+}
+
+
+
+.preview-pdf-container {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #323232;
+}
+
+.original-pdf-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: none;
+  background: #323232;
+}
+
+
+.preview-pdf-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #f8fafc;
+  color: #6b7280;
+}
+
+.preview-spinner {
+  color: #4f46e5;
+  animation: preview-spin 1s linear infinite;
+}
+
+@keyframes preview-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.preview-pdf-loading h3 {
+  margin: 5px 0 0;
+  color: #111827;
+  font-size: 16px;
+}
+
+.preview-pdf-loading p {
+  margin: 0;
+  font-size: 13px;
+}
+
+
+.preview-pdf-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 25px;
+  background: #f8fafc;
+  color: #dc2626;
+  text-align: center;
+}
+
+.preview-pdf-error h3 {
+  margin: 0;
+  color: #111827;
+  font-size: 17px;
+}
+
+.preview-pdf-error p {
+  max-width: 450px;
+  margin: 0;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.preview-retry-button {
+  margin-top: 8px;
+  padding: 9px 18px;
+  border-radius: 7px;
+  background: #6254f5;
+  color: #ffffff;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+
+@media (max-width: 650px) {
+  .document-preview-overlay {
+    padding: 0;
+  }
+
+  .document-preview-modal {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  .preview-header {
+    min-height: 60px;
+    padding: 10px 12px;
+  }
+
+  .preview-header h2 {
+    max-width: 190px;
+    font-size: 13px;
+  }
+
+  .preview-header-actions {
+    gap: 5px;
+  }
+
+  .preview-open-button {
+    width: 36px;
+    padding: 7px;
+  }
+
+  .preview-open-button span {
+    display: none;
+  }
+
+  .preview-close-button {
+    width: 34px;
+    height: 34px;
+  }
+}
