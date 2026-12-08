@@ -1,0 +1,36 @@
+
+# Python virtual environments
+.venv/
+.venv-paddle322/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node dependencies
+node_modules/
+
+# Git
+.git/
+.gitignore
+
+# Generated files and logs
+*.log
+*.tmp
+
+# Generated document extraction storage
+storage/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
